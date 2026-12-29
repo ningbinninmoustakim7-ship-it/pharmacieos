@@ -1,0 +1,532 @@
+// Prisma Schema — PharmacieOS
+// Stack : PostgreSQL + Prisma + Better Auth
+// Conformité : SYSCOHADA, XOF, ABMed, SoBAPS
+// Architecture : Local-First, Offline-First, Google Drive sync (Module 8)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================
+// AUTHENTIFICATION (Better Auth)
+// Rôles : patient, pharmacien, preparateur, livreur
+// ============================================================
+model User {
+  id            String    @id @default(uuid()) @map("user_id")
+  email         String    @unique
+  emailVerified DateTime? @map("email_verified")
+  name          String?
+  image         String?
+  role          UserRole  @default(PATIENT)
+  password      String?
+  phone         String?   @map("phone_number")
+
+  // Pharmacie associée (pour pharmaciens/préparateurs/livreurs)
+  pharmacyId    String?   @map("pharmacy_id")
+  pharmacy      Pharmacy? @relation(fields: [pharmacyId], references: [id])
+
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  accounts      Account[]
+  sessions      Session[]
+
+  // Stocks (Module 6)
+  stockMovements StockMovement[] @relation("StockMovementOperator")
+
+  // Ventes (Module 7)
+  saleTransactions SaleTransaction[] @relation("SaleTransactionCashier")
+  orders           Order[]
+
+  @@index([pharmacyId])
+  @@index([role])
+  @@map("users")
+}
+
+enum UserRole {
+  PATIENT
+  PHARMACIST
+  PREPARER
+  DELIVERY
+}
+
+model Account {
+  id                String  @id @default(uuid()) @map("account_id")
+  userId            String  @map("user_id")
+  type              String
+  provider          String
+  providerAccountId String  @map("provider_account_id")
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(uuid()) @map("session_id")
+  userId       String   @map("user_id")
+  expires      DateTime
+  sessionToken String   @unique @map("session_token")
+  accessToken  String?  @unique @map("access_token")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model Verification {
+  id           String   @id @default(uuid()) @map("verification_id")
+  identifier   String
+  value        String
+  expires      DateTime
+
+  @@unique([identifier, value])
+  @@map("verifications")
+}
+
+// ============================================================
+// MODULE 1 — PORTAIL OFFICINE
+// ============================================================
+model Pharmacy {
+  id                    String   @id @default(uuid()) @map("pharmacy_id")
+  name                  String   @map("pharmacy_name")
+  legalName             String?  @map("legal_name")
+  siren                 String?  // SIREN / registre officiel béninois
+  address               String?
+  city                  String?  @default("Cotonou")
+  country               String   @default("BJ")
+  phone                 String?
+  email                 String?
+  website               String?
+  logoUrl               String?  @map("logo_url")
+
+  // Statut d'ouverture (Module 1)
+  status                PharmacyStatus @default(OPEN)
+  statusMessage         String?  @map("status_message") // max 140 caractères
+  statusUpdatedAt       DateTime? @map("status_updated_at")
+  reopeningAt           DateTime? @map("reopening_at") // affichée si Fermée temporairement / Fermée
+
+  // Avantages et services (Module 1)
+  acceptsCash           Boolean   @default(true)
+  acceptsMtnMomo        Boolean   @default(false)
+  acceptsMoovMoney      Boolean   @default(false)
+  acceptsCeltiisCash    Boolean   @default(false)
+  acceptsCard           Boolean   @default(false)
+  acceptsArch           Boolean   @default(false) // Assurance maladie ARCH
+  acceptsPrivateInsurance Boolean @default(false)
+  homeDelivery          Boolean   @default(false) // Livraison à domicile
+  whatsappOrder         Boolean   @default(false) // Commande WhatsApp
+  bloodPressureCheck    Boolean   @default(false) // Prise de tension
+  glycemiaCheck         Boolean   @default(false) // Glycémie
+  pharmaceuticalAdvice  Boolean   @default(false) // Conseil pharmaceutique
+  magistralPreparation  Boolean   @default(false) // Préparation magistrale
+  parking               Boolean   @default(false)
+  pmrAccess             Boolean   @default(false) // Accès PMR
+  openSunday            Boolean   @default(false)
+  service24h            Boolean   @default(false)
+
+  // Google Drive sync (Module 8)
+  googleDriveFolderId   String?   @map("google_drive_folder_id")
+  syncManifestVersion   Int       @default(0) @map("sync_manifest_version")
+  lastSyncAt            DateTime? @map("last_sync_at")
+  encryptionKeyHint     String?   @map("encryption_key_hint") // indice de la clé de récupération
+
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+
+  users                 User[]
+  products              Product[]
+  stockBatches          StockBatch[]
+  stockMovements        StockMovement[] @relation("StockMovementPharmacy")
+  saleTransactions      SaleTransaction[]
+  orders                Order[]
+  pharmacyHours         PharmacyHours[]
+  pharmacyExceptions    PharmacyException[]
+  financialAggregates   FinancialAggregate[]
+
+  @@index([city])
+  @@index([status])
+  @@map("pharmacies")
+}
+
+enum PharmacyStatus {
+  OPEN                    // Ouverte
+  ON_DUTY                 // De garde
+  TEMPORARILY_CLOSED      // Fermée temporairement
+  CLOSED                  // Fermée
+}
+
+model PharmacyHours {
+  id          String   @id @default(uuid()) @map("pharmacy_hours_id")
+  pharmacyId  String   @map("pharmacy_id")
+  dayOfWeek   Int      // 1=lundi ... 7=dimanche
+  openTime    String?  // HH:MM
+  closeTime   String?  // HH:MM
+  isClosed    Boolean  @default(false) // Fermé ce jour
+  pharmacy    Pharmacy @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
+
+  @@index([pharmacyId, dayOfWeek])
+  @@map("pharmacy_hours")
+}
+
+model PharmacyException {
+  id          String   @id @default(uuid()) @map("pharmacy_exception_id")
+  pharmacyId  String   @map("pharmacy_id")
+  title       String   // ex: Jour férié, Fermeture exceptionnelle
+  startDate   DateTime @map("start_date")
+  endDate     DateTime @map("end_date")
+  isClosed    Boolean  @default(false)
+  pharmacy    Pharmacy @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
+
+  @@index([pharmacyId])
+  @@map("pharmacy_exceptions")
+}
+
+// ============================================================
+// MODULE 2 — CATALOGUE ET COMMANDE
+// ============================================================
+model Product {
+  id                    String   @id @default(uuid()) @map("product_id")
+  pharmacyId            String   @map("pharmacy_id")
+  dci                   String?  // Dénomination Commune Internationale
+  commercialName        String   @map("commercial_name")
+  dosage                String?
+  form                  String?  // forme galénique
+  gtin                  String?  // EAN-13 / GTIN-13
+  category              ProductCategory
+  prescriptionRequired  Boolean  @default(false) @map("prescription_required")
+  indicativePriceXof    Int?     @map("indicative_price_xof") // prix indicatif en FCFA
+  abmedTraceable        Boolean  @default(false) @map("abmed_traceable")
+  sobapsTraceable       Boolean  @default(false) @map("sobaps_traceable")
+  stockStatus           StockLevel @default(IN_STOCK) // statut public anonymisé
+  lastUpdatedAt         DateTime @default(now()) @map("last_updated_at")
+
+  pharmacy              Pharmacy   @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
+  stockBatches          StockBatch[]
+  saleLineItems         SaleLineItem[]
+  orderLineItems        OrderLineItem[]
+
+  @@index([pharmacyId])
+  @@index([gtin])
+  @@index([category])
+  @@map("products")
+}
+
+enum ProductCategory {
+  ESSENTIAL_MEDICINES   // Médicaments essentiels / génériques
+  SPECIALTIES           // Spécialités
+  ANTIMALARIALS         // Antipaludéens
+  ANTIBIOTICS           // Antibiotiques
+  PEDIATRICS            // Pédiatrie
+  PARAPHARMACY          // Parapharmacie & Hygiène
+  MEDICAL_DEVICES       // Dispositifs médicaux
+  OTHER
+}
+
+enum StockLevel {
+  IN_STOCK      // En stock (vert)
+  LOW_STOCK     // Stock faible (orange)
+  OUT_OF_STOCK  // Rupture (rouge)
+}
+
+model StockBatch {
+  id                String   @id @default(uuid()) @map("batch_id")
+  pharmacyId        String   @map("pharmacy_id")
+  productId         String   @map("product_id")
+  batchNumber       String   @map("batch_number") // numéro de lot
+  manufactureDate   DateTime? @map("manufacture_date")
+  expiryDate        DateTime? @map("expiry_date") // date de péremption
+  quantityAvailable Int      @default(0) @map("quantity_available")
+  quantityReserved  Int      @default(0) @map("quantity_reserved")
+  purchasePriceXof  Int?     @map("purchase_price_xof") // prix d'achat du lot
+  salePriceXof      Int?     @map("sale_price_xof") // prix de cession/public
+  source            BatchSource @default(OTHER) // SoBAPS, grossistes, etc.
+  status            BatchStatus @default(ACTIVE) // ACTIVE, NEAR_EXPIRY, EXPIRED, QUARANTINED, RECALLED
+
+  pharmacy            Pharmacy @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
+  product             Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  stockMovements      StockMovement[]
+  saleLineItems       SaleLineItem[] @relation("SaleLineItemBatch")
+  orderLineItems      OrderLineItem[] @relation("OrderLineItemBatch")
+
+  @@index([pharmacyId])
+  @@index([productId])
+  @@index([batchNumber])
+  @@index([expiryDate])
+  @@index([status])
+  @@map("stock_batches")
+}
+
+enum BatchSource {
+  SOBAPS
+  WHOLESALE
+  OTHER
+}
+
+enum BatchStatus {
+  ACTIVE
+  NEAR_EXPIRY
+  EXPIRED
+  QUARANTINED
+  RECALLED
+}
+
+model StockMovement {
+  id                String   @id @default(uuid()) @map("movement_id")
+  pharmacyId        String   @map("pharmacy_id")
+  batchId           String   @map("batch_id")
+  operatorId        String   @map("operator_id") // opérateur qui a effectué le mouvement
+  type              MovementType // IN_RECEPTION, OUT_SALE, OUT_EXPIRY, OUT_RECALL, TRANSFER, INVENTORY_ADJUSTMENT
+  quantity          Int      // variation (positive = entrée, negative = sortie)
+  quantityAfter     Int      @map("quantity_after") // quantité après le mouvement
+  reference         String?  // bon de livraison, numéro de ticket, etc.
+  recordedAt        DateTime @default(now()) @map("recorded_at")
+  hlc               BigInt   // Hybrid Logical Clock pour résolution de conflits
+  deviceId          String?  // identifiant du poste (deviceId)
+  syncStatus        SyncStatus @default(PENDING) @map("sync_status")
+  syncId            String?  @map("sync_id") // UUIDv7 de l'événement de sync
+
+  pharmacy            Pharmacy @relation("StockMovementPharmacy", fields: [pharmacyId], references: [id], onDelete: Cascade)
+  batch               StockBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  operator            User     @relation("StockMovementOperator", fields: [operatorId], references: [id])
+
+  @@index([pharmacyId])
+  @@index([batchId])
+  @@index([operatorId])
+  @@index([recordedAt])
+  @@index([syncStatus])
+  @@index([hlc])
+  @@map("stock_movements")
+}
+
+enum MovementType {
+  IN_RECEPTION
+  OUT_SALE
+  OUT_EXPIRY
+  OUT_RECALL
+  TRANSFER
+  INVENTORY_ADJUSTMENT
+}
+
+enum SyncStatus {
+  PENDING
+  SYNCED
+  ERROR
+}
+
+// ============================================================
+// MODULE 2 — COMMANDES (Order)
+// ============================================================
+model Order {
+  id                    String   @id @default(uuid()) @map("order_id")
+  pharmacyId            String   @map("pharmacy_id")
+  userId                String   @map("user_id") // patient
+  status                OrderStatus @default(RECEIVED)
+  totalXof              Int      @map("total_xof")
+  paymentMethod         PaymentMethod
+  paymentStatus         PaymentStatus @default(PENDING)
+  pickupMode            PickupMode // CLICK_COLLECT, HOME_DELIVERY
+  deliveryAddress       String?
+  deliveryLat           Float?
+  deliveryLng           Float?
+  deliveryFeeXof        Int      @default(0) @map("delivery_fee_xof")
+  estimatedDeliveryAt   DateTime? @map("estimated_delivery_at")
+  otpCode               String?  // code OTP pour remise sous pli scellé
+  prescriptionIds       String[] // IDs des ordonnances déposées
+  createdAt             DateTime @default(now()) @map("created_at")
+  updatedAt             DateTime @updatedAt @map("updated_at")
+
+  pharmacy                Pharmacy @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
+  user                    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orderLineItems          OrderLineItem[]
+  saleTransaction         SaleTransaction?
+
+  @@index([pharmacyId])
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("orders")
+}
+
+enum OrderStatus {
+  RECEIVED              // Reçue
+  VALIDATED             // Validée par le pharmacien
+  IN_PREPARATION        // En préparation
+  IN_DELIVERY           // En cours de livraison
+  DELIVERED             // Livrée
+  CANCELLED             // Annulée
+}
+
+enum PaymentMethod {
+  CASH
+  MTN_MOMO
+  MOOV_MONEY
+  CELTIIS_CASH
+  CARD
+  INSURANCE_THIRD_PARTY // tiers payant / ARCH
+  PAYMENT_ON_DELIVERY
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REFUNDED
+  PARTIAL_REFUND
+}
+
+enum PickupMode {
+  CLICK_COLLECT
+  HOME_DELIVERY
+}
+
+model OrderLineItem {
+  id            String   @id @default(uuid()) @map("order_line_id")
+  orderId       String   @map("order_id")
+  productId     String   @map("product_id")
+  batchId       String?  @map("batch_id") // lot FEFO
+  gtin          String?
+  categoryId    String?  @map("category_id")
+  quantity      Int
+  unitPriceXof  Int      @map("unit_price_xof")
+  costPriceXof  Int?     @map("cost_price_xof") // coût d'achat issu du lot
+  discountXof   Int      @default(0) @map("discount_xof")
+  netAmountXof  Int      @map("net_amount_xof")
+  grossMarginXof Int     @default(0) @map("gross_margin_xof")
+
+  order           Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product         Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  batch           StockBatch? @relation("OrderLineItemBatch", fields: [batchId], references: [id])
+  saleLineItem    SaleLineItem?
+
+  @@index([orderId])
+  @@index([productId])
+  @@index([batchId])
+  @@map("order_line_items")
+}
+
+// ============================================================
+// MODULE 7 — REPORTING COMPTABLE (SYSCOHADA, XOF)
+// ============================================================
+model SaleTransaction {
+  id                String   @id @default(uuid()) @map("transaction_id")
+  pharmacyId        String   @map("pharmacy_id")
+  cashierId         String   @map("cashier_id")
+  timestamp         DateTime @default(now())
+  grossAmountXof    Int      @map("gross_amount_xof")
+  discountsXof      Int      @default(0) @map("discounts_xof")
+  taxesXof          Int      @default(0) @map("taxes_xof")
+  netAmountXof      Int      @map("net_amount_xof")
+  paymentMethod     PaymentMethod
+  status            TransactionStatus @default(COMPLETED)
+  orderId           String?  @unique @map("order_id")
+
+  pharmacy          Pharmacy @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
+  cashier           User     @relation("SaleTransactionCashier", fields: [cashierId], references: [id])
+  order             Order?   @relation(fields: [orderId], references: [id])
+  saleLineItems     SaleLineItem[] @relation("SaleLineItemTransaction")
+
+  @@index([pharmacyId])
+  @@index([cashierId])
+  @@index([timestamp])
+  @@map("sale_transactions")
+}
+
+enum TransactionStatus {
+  COMPLETED
+  REFUNDED
+  PARTIAL_REFUND
+}
+
+model SaleLineItem {
+  id              String   @id @default(uuid()) @map("sale_line_id")
+  transactionId   String   @map("transaction_id")
+  productId       String   @map("product_id")
+  batchId         String   @map("batch_id")
+  gtin            String?
+  categoryId      String?  @map("category_id")
+  quantity        Int
+  unitPriceXof    Int      @map("unit_price_xof")
+  costPriceXof    Int      @map("cost_price_xof") // coût unitaire d'achat du lot
+  discountXof     Int      @default(0) @map("discount_xof")
+  netAmountXof    Int      @map("net_amount_xof")
+  grossMarginXof  Int      @default(0) @map("gross_margin_xof")
+
+  transaction         SaleTransaction @relation("SaleLineItemTransaction", fields: [transactionId], references: [id], onDelete: Cascade)
+  product             Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  batch               StockBatch @relation("SaleLineItemBatch", fields: [batchId], references: [id])
+  orderLineItemId     String? @unique @map("order_line_item_id")
+  orderLineItem       OrderLineItem? @relation(fields: [orderLineItemId], references: [id])
+
+  @@index([transactionId])
+  @@index([productId])
+  @@index([batchId])
+  @@index([orderLineItemId])
+  @@map("sale_line_items")
+}
+
+model FinancialAggregate {
+  id           String   @id @default(uuid()) @map("aggregate_id")
+  pharmacyId   String   @map("pharmacy_id")
+  dimension    AggregateDimension // DAILY, MONTHLY, SEMI_ANNUAL, ANNUAL
+  periodStart  DateTime @map("period_start")
+  periodEnd    DateTime @map("period_end")
+  netRevenueXof Int     @map("net_revenue_xof")
+  grossMarginXof Int    @map("gross_margin_xof")
+  transactionCount Int @default(0) @map("transaction_count")
+  averageBasketXof Int   @default(0) @map("average_basket_xof")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  pharmacy Pharmacy @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
+
+  @@index([pharmacyId])
+  @@index([dimension])
+  @@index([periodStart, periodEnd])
+  @@map("financial_aggregates")
+}
+
+enum AggregateDimension {
+  DAILY
+  MONTHLY
+  SEMI_ANNUAL
+  ANNUAL
+}
+
+// ============================================================
+// MODULE 8 — LOCAL-FIRST / SYNC (Google Drive)
+// ============================================================
+model SyncEvent {
+  id           String   @id @default(uuid()) @map("sync_event_id")
+  pharmacyId   String   @map("pharmacy_id")
+  deviceId     String   @map("device_id")
+  sequence     BigInt   // numéro de séquence monotone
+  eventType    String   // INSERT, UPDATE, DELETE
+  tableName    String   @map("table_name")
+  recordId     String   @map("record_id")
+  payload      Json     // données de l'événement (chiffrées avant envoi)
+  recordedAt   DateTime @default(now()) @map("recorded_at")
+  hlc          BigInt   // Hybrid Logical Clock
+  syncStatus   SyncStatus @default(PENDING) @map("sync_status")
+  syncedAt     DateTime? @map("synced_at")
+
+  @@index([pharmacyId])
+  @@index([deviceId])
+  @@index([sequence])
+  @@index([syncStatus])
+  @@index([recordedAt])
+  @@map("sync_events")
+}

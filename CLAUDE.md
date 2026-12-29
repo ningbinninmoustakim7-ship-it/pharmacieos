@@ -282,3 +282,15 @@
 - Aucun serveur central tiers ne doit détenir les données sensibles des officines : architecture Local-First + Google Drive par officine (Module 8) à concevoir avant toute écriture de code métier.
 - Les paiements Mobile Money sans internet doivent être enregistrés en mode dégradé avec rapprochement ultérieur (Module 10).
 - La géolocalisation est strictement Just-In-Time, jamais en arrière-plan (Module 5).
+
+## 8. Décisions et pièges de la session d'initialisation (2026-12-29)
+
+- Next.js initialisé via contournement : `create-next-app` refuse le nom de dossier contenant un espace ("mon projet"). Initialisation dans `/tmp/nextjs-init` puis copie vers `D:/mon projet`.
+- `npm install` échoue sur Windows à cause de fichiers verrouillés (node_modules/next). Contournement : installer par-dessus sans supprimer node_modules.
+- Le binaire Prisma (`./node_modules/.bin/prisma`) est absent quand package.json est écrasé. Contournement : `node node_modules/prisma/build/index.js` directement.
+- Erreur Prisma P1012 : `@unique([identifier, value])` sur un champ provoque "not a valid field definition". Remplacer par `@@unique([identifier, value])` au niveau du modèle.
+- Relations Prisma : chaque champ `@relation` doit avoir son champ opposé ; utiliser `fields:`/`references:` explicites pour les relations 1:1 (OrderLineItem/SaleLineItem).
+- Le shell Git Bash convertit mal les chemins avec espace passés à node.exe. Contournement : utiliser `cmd.exe` avec le chemin natif Windows `D:\mon projet`.
+- better-auth 1.7.32 installé avec `lib/auth.ts` (adaptateur Prisma, rôles PATIENT/PHARMACIST/PREPARER/DELIVERY, champs additionnels role/phone/pharmacyId).
+- Layout et page d'accueil adaptés en français (lang="fr", titres PharmacieOS, CTA pharmacien/patient).
+- Dépôt GitHub : https://github.com/ningbinninmoustakim7-ship-it/pharmacieos.git (origin/master).
