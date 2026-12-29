@@ -294,3 +294,11 @@
 - better-auth 1.7.32 installé avec `lib/auth.ts` (adaptateur Prisma, rôles PATIENT/PHARMACIST/PREPARER/DELIVERY, champs additionnels role/phone/pharmacyId).
 - Layout et page d'accueil adaptés en français (lang="fr", titres PharmacieOS, CTA pharmacien/patient).
 - Dépôt GitHub : https://github.com/ningbinninmoustakim7-ship-it/pharmacieos.git (origin/master).
+
+## 9. Décisions et pièges de la session du 2026-12-30
+
+- Maquette Module 1 (Portail Officine) créée : `app/officine/page.tsx` — directive `'use client'` requise en tête (React Server Component interdit les hooks `useState` sans elle), 4 boutons larges (Ouverte / De garde / Fermée temporairement / Fermée), champ « Réouverture prévue » conditionnel (date+heure) affiché uniquement si statut fermée, message patient optionnel limité à 140 caractères, grille hebdomadaire lundi–dimanche avec bouton « Fermé ce jour », bascule Mode Garde (début/fin datetime-local), indicateur de fraîcheur « Mis à jour il y a X min » avec rappel si le statut n'est pas confirmé depuis 24h, bouton « Enregistrer le statut », footer, `lang="fr"`.
+- Vérification navigateur : `http://localhost:3000/officine` retourne HTTP 200 et tous les éléments du Module 1 sont présents (Statut de l'officine, Ouverte, De garde, Fermée temporairement, Fermée, Réouverture prévue, Message aux patients, Mode Garde, Horaires de la semaine, Fermé ce jour, Mis à jour, 140, Enregistrer le statut, PharmacieOS, lang="fr").
+- Commit 75f8e63 poussé sur `origin/master` (https://github.com/ningbinninmoustakim7-ship-it/pharmacieos.git). `gh` non installé : le pull request est à créer par l'utilisateur via l'interface web GitHub.
+- Serveur Next.js dev préexistant sur le port 3000 (PID 9720) ; pas de nouveau lancement nécessaire.
+- Règles de travail appliquées : réponse en français, plan proposé avant changement, vérification visible dans le navigateur, mise à jour du CLAUDE.md après validation.
