@@ -302,3 +302,12 @@
 - Commit 75f8e63 poussé sur `origin/master` (https://github.com/ningbinninmoustakim7-ship-it/pharmacieos.git). `gh` non installé : le pull request est à créer par l'utilisateur via l'interface web GitHub.
 - Serveur Next.js dev préexistant sur le port 3000 (PID 9720) ; pas de nouveau lancement nécessaire.
 - Règles de travail appliquées : réponse en français, plan proposé avant changement, vérification visible dans le navigateur, mise à jour du CLAUDE.md après validation.
+
+## 10. Décisions et pièges de la session de continuation (2026-12-30)
+
+- Schémas de validation Zod créés : `lib/schemas/index.ts` (livrable #2 — modèles JSON d'échange) : `PharmacyStatusSchema`, `PharmacyHoursSchema`, `PharmacyStatusPatchSchema`, `PharmacyResponseSchema` (Module 1) ; `OrderCreateSchema`, `OrderLineItemInputSchema` (Module 2) ; `MedicalProfileInputSchema`, `EmergencyAlertInputSchema` (Module 3) ; `ReviewCreateSchema`, `ReviewResponseCreateSchema` (Module 4) ; `PaginationSchema` (utilitaire).
+- Schéma Prisma complété : modèles Module 3 (MedicalProfile, EmergencyAlert, Hospital) et Module 4 (Review, ReviewResponse) ajoutés ; relations `@relation` opposées corrigées (7 erreurs P1012 résolues) ; `orderId` marqué `@unique` pour la relation 1:1 Review/Order ; `prisma generate` OK (client Prisma régénéré avec succès).
+- Module 1 déjà entièrement validé précédemment : `app/officine/page.tsx` + `app/api/officine/statut/route.ts` (HTTP 200 sur `/officine`, tous les éléments du Module 1 présents : 4 boutons, Réouverture prévue, Message aux patients, Mode Garde, Horaires de la semaine, Fermé ce jour, Mis à jour, 140, Enregistrer le statut, PharmacieOS, lang="fr").
+- Blocage restant : PostgreSQL non installé sur localhost:5432 → `prisma db push` impossible ; installation manuelle de PostgreSQL requise par l'utilisateur avant toute vérification en base.
+- `gh` non installé : le pull request doit être créé par l'utilisateur via l'interface web GitHub (https://github.com/ningbinninmoustakim7-ship-it/pharmacieos.git, origin/master).
+- Shell Git Bash : chemins avec espace passés à node.exe mal convertis → utiliser `cmd.exe` avec le chemin natif Windows `D:\mon projet`.

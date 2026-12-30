@@ -43,6 +43,12 @@ model User {
   saleTransactions SaleTransaction[] @relation("SaleTransactionCashier")
   orders           Order[]
 
+  // Urgence (Module 3)
+  medicalProfile   MedicalProfile?   @relation("MedicalProfileUser")
+  emergencyAlerts  EmergencyAlert[]  @relation("EmergencyAlertUser")
+  // Évaluation (Module 4)
+  reviews          Review[]          @relation("ReviewUser")
+
   @@index([pharmacyId])
   @@index([role])
   @@map("users")
@@ -120,6 +126,10 @@ model Pharmacy {
   statusUpdatedAt       DateTime? @map("status_updated_at")
   reopeningAt           DateTime? @map("reopening_at") // affichée si Fermée temporairement / Fermée
 
+  // Mode Garde (Module 1)
+  gardeStartAt          DateTime? @map("garde_start_at") // début de la garde
+  gardeEndAt            DateTime? @map("garde_end_at")   // fin de la garde
+
   // Avantages et services (Module 1)
   acceptsCash           Boolean   @default(true)
   acceptsMtnMomo        Boolean   @default(false)
@@ -157,6 +167,9 @@ model Pharmacy {
   pharmacyHours         PharmacyHours[]
   pharmacyExceptions    PharmacyException[]
   financialAggregates   FinancialAggregate[]
+  // Évaluation (Module 4)
+  reviews              Review[]         @relation("ReviewPharmacy")
+  reviewResponses      ReviewResponse[] @relation("ReviewResponsePharmacy")
 
   @@index([city])
   @@index([status])
@@ -354,6 +367,7 @@ model Order {
   user                    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   orderLineItems          OrderLineItem[]
   saleTransaction         SaleTransaction?
+  review                  Review? @relation("ReviewOrder")
 
   @@index([pharmacyId])
   @@index([userId])
@@ -504,6 +518,103 @@ enum AggregateDimension {
   MONTHLY
   SEMI_ANNUAL
   ANNUAL
+}
+
+// ============================================================
+// MODULE 3 — URGENCE / SOS
+// ============================================================
+model MedicalProfile {
+  id                    String   @id @default(uuid()) @map("medical_profile_id")
+  userId                String   @unique @map("user_id")
+  bloodGroup            String?  // groupe sanguin
+  allergies             String?  // allergies connues
+  chronicDiseases       String?  // maladies chroniques
+  treatments            String?  // traitements en cours
+  contraindications     String?  // contre-indications majeures
+  emergencyContactName  String?  // nom du contact d'urgence
+  emergencyContactPhone String?  // téléphone du contact d'urgence
+  createdAt             DateTime @default(now()) @map("created_at")
+  updatedAt             DateTime @updatedAt @map("updated_at")
+
+  user User @relation("MedicalProfileUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("medical_profiles")
+}
+
+enum AlertStatus {
+  ACTIVE
+  RESOLVED
+  CANCELLED
+}
+
+model EmergencyAlert {
+  id          String   @id @default(uuid()) @map("emergency_alert_id")
+  userId      String   @map("user_id")
+  latitude    Float
+  longitude   Float
+  neighborhood String?  // quartier / point de repère
+  status      AlertStatus @default(ACTIVE)
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  user User @relation("EmergencyAlertUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([status])
+  @@map("emergency_alerts")
+}
+
+model Hospital {
+  id          String   @id @default(uuid()) @map("hospital_id")
+  name        String
+  address     String?
+  city        String?
+  latitude    Float?
+  longitude   Float?
+  isOpen      Boolean  @default(true)
+  specialties String?  // spécialités (JSON tableau)
+  phone       String?
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@map("hospitals")
+}
+
+// ============================================================
+// MODULE 4 — CLASSEMENT ET ÉVALUATION (Avis)
+// ============================================================
+model Review {
+  id                 String   @id @default(uuid()) @map("review_id")
+  pharmacyId         String   @map("pharmacy_id")
+  userId             String   @map("user_id")
+  orderId            String?  @unique @map("order_id") // interaction traçable pour avis vérifié
+  ratingWelcome      Int      // 1-5 accueil et courtoisie (35 %)
+  ratingService      Int      // 1-5 qualité du service et conseil (30 %)
+  ratingSpeed        Int      // 1-5 rapidité et fluidité (20 %)
+  ratingAvailability Int      // 1-5 disponibilité et transparence (15 %)
+  comment            String?
+  isVerified         Boolean  @default(false) // avis laissé après interaction traçable
+  createdAt          DateTime @default(now()) @map("created_at")
+
+  pharmacy Pharmacy @relation("ReviewPharmacy", fields: [pharmacyId], references: [id], onDelete: Cascade)
+  user     User     @relation("ReviewUser", fields: [userId], references: [id], onDelete: Cascade)
+  order    Order?   @relation("ReviewOrder", fields: [orderId], references: [id])
+  reviewResponse ReviewResponse? @relation("ReviewResponseReview")
+
+  @@unique([pharmacyId, userId, orderId]) // un avis par interaction
+  @@index([pharmacyId])
+  @@map("reviews")
+}
+
+model ReviewResponse {
+  id         String   @id @default(uuid()) @map("review_response_id")
+  reviewId   String   @unique @map("review_id")
+  pharmacyId String   @map("pharmacy_id")
+  response   String
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  review    Review @relation("ReviewResponseReview", fields: [reviewId], references: [id], onDelete: Cascade)
+  pharmacy  Pharmacy @relation("ReviewResponsePharmacy", fields: [pharmacyId], references: [id], onDelete: Cascade)
+
+  @@map("review_responses")
 }
 
 // ============================================================
