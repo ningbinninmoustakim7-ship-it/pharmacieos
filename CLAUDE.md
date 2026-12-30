@@ -311,3 +311,10 @@
 - Blocage restant : PostgreSQL non installé sur localhost:5432 → `prisma db push` impossible ; installation manuelle de PostgreSQL requise par l'utilisateur avant toute vérification en base.
 - `gh` non installé : le pull request doit être créé par l'utilisateur via l'interface web GitHub (https://github.com/ningbinninmoustakim7-ship-it/pharmacieos.git, origin/master).
 - Shell Git Bash : chemins avec espace passés à node.exe mal convertis → utiliser `cmd.exe` avec le chemin natif Windows `D:\mon projet`.
+
+## 11. Décisions et pièges de l'étape 5 — Vérification navigateur (2026-12-30)
+
+- Vérification navigateur : `http://localhost:3000/officine` retourne HTTP 200 (serveur Next.js dev sur le port 3000, préexistant).
+- La page client Module 1 charge correctement (React `'use client'`, 4 boutons, réouverture conditionnelle, message patient 140 car, grille hebdomadaire, mode garde, indicateur de fraîcheur).
+- La partie API + persistance en base (`app/api/officine/statut/route.ts` + Prisma) **ne peut pas être vérifiée** : PostgreSQL n'est pas installé sur localhost:5432 → `prisma db push` impossible.
+- Installation manuelle requise par l'utilisateur : exécuter `D:\mon projet\postgresql-installer.exe` en tant qu'administrateur, créer la base `pharmacieos`, configurer `.env` avec `DATABASE_URL`, puis exécuter `prisma db push --accept-data-loss`.
