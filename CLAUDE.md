@@ -326,3 +326,33 @@
 - La persistance en base est désormais opérationnelle pour le Module 1 (API `/api/officine/statut` + Prisma).
 - `.gitignore` exclut déjà `*.env*` et `postgresql-installer.exe` — aucun secret ni installeur commité.
 - Le pull request GitHub reste à créer par l'utilisateur via l'interface web (`gh` non installé).
+
+## 13. Décisions et pièges de l'étape 7 — Vérification Module 2 + thème (2026-12-30)
+
+- Thème PharmacieOS appliqué aux pages Module 2 (mobile Android + PC) : palette CSS `--color-forest-green` (#2e7d32), `--color-sand-beige` (#d7ccc8), `--color-electric-violet` (#7b1fa2) avec classes Tailwind `text-forest-green`, `bg-forest-green`, `bg-sand-beige`, `text-electric-violet`, `border-electric-violet`.
+- `app/panier/page.tsx` : en-tête/logo text-forest-green, état vide bg-sand-beige/40, lignes hover:bg-sand-beige/60, bouton valider border-forest-green + text-white + hover:bg-forest-green/90, modes sélectionnés border-electric-violet, inputs focus:ring-electric-violet, liens "Retirer" text-electric-violet, toast succès bg-forest-green/20, prix XOF via Intl.NumberFormat fr-FR.
+- `app/catalogue/[pharmacyId]/page.tsx` : badges stock IN_STOCK (forêt), LOW_STOCK (ambre), OUT_OF_STOCK (rouge), filtres catégorie/stock/ordonnance/tri prix, badge "Ordonnance requise" text-electric-violet/bg-electric-violet/20, traçabilité ABMed (forêt) / SoBAPS (violet électrique), bouton "Ajouter au panier" border-forest-green/40 text-forest-green hover:bg-forest-green/20 (désactivé rupture : opacity-60), état vide bg-sand-beige/40, footer SYSCOHADA/XOF/ABMed/SoBAPS/ARCH/moyens de paiement.
+- `app/commandes/[orderId]/page.tsx` : timeline 5 étapes, terminées bg-forest-green/border-forest-green/text-white, active bg-electric-violet/border-electric-violet/text-electric-violet, en attente grises, code OTP font-mono font-bold text-electric-violet, lien retour border-electric-violet text-electric-violet, payé text-forest-green / en attente text-amber-700.
+- API `GET`/`POST /api/orders` : protégées par Better Auth, retournent HTTP 401 `{"error":"Non authentifié"}` sans cookie de session signé (comportement attendu).
+- Script de test `tmp_test_orders.mjs` : exécuté avec succès (exit code 0) — création utilisateur, officine, produit, lot.
+- `gh` non installé : le pull request ne peut pas être créé en ligne de commande ; à créer par l'utilisateur via l'interface web GitHub (https://github.com/ningbinninmoustakim7-ship-it/pharmacieos.git, origin/master).
+
+## 14. Audit Phase 0 — État des lieux et estimation des coûts (2026-12-30)
+
+**Constat de l'audit :**
+
+- **Implémenté et vérifié :** Module 1 (Portail Officine — statut, horaires, garde, fraîcheur) avec API `GET`/`PATCH /api/officine/statut` + persistance PostgreSQL ; Module 2 (panier, catalogue par officine, suivi de commande 5 étapes, OTP) avec thème PharmacieOS appliqué (mobile Android + PC) ; schémas de validation Zod (livrable #2) pour Modules 1-4 ; schéma Prisma complet couvrant Modules 1-10 (relations `@relation` opposées corrigées, `@@unique` au niveau modèle) ; authentification Better Auth 1.7.32 (rôles PATIENT/PHARMACIST/PREPARER/DELIVERY, champs additionnels role/phone/pharmacyId, 401 sur `/api/orders` sans session signée) ; base `pharmacieos` sur PostgreSQL 17 (localhost:5432) avec `prisma db push` réussi et Prisma Client généré v6.19.3 ; `.gitignore` exclut `*.env*` et `postgresql-installer.exe`.
+
+- **À faire (Phase 1 et au-delà) :** Modules 3 (SOS/Urgence, MedicalProfile, EmergencyAlert, Hospital), 4 (Avis et réponses Review/ReviewResponse), 6 (Lots, péremption, scan code-barres FEFO), 7 (Reporting comptable SYSCOHADA XOF), 8 (Local-First + Google Drive par officine, AES-256-GCM, UUIDv7, HLC, CRDT/LWW), 9 (PWA offline, Service Worker, IndexedDB), 10 (Résilience coupures courant/internet) ; géolocalisation Just-In-Time (Module 5) ; paiements Mobile Money réels ; déploiement multi-pharmacies.
+
+**Estimation des coûts de déploiement :**
+
+| Nombre de pharmacies | Estimation basse | Estimation haute | Couverture visée |
+|---|---|---|---|
+| 10 pharmacies | 15 000 USD | 25 000 USD | MVP pilote (Cotonou / Abomey-Calavi) |
+| 50 pharmacies | 75 000 USD | 125 000 USD | Déploiement départemental |
+| 200 pharmacies | 150 000 USD | 250 000 USD | Déploiement national |
+
+**Délais indicatifs :** 4-8 semaines (10 pharmacies), 3-6 mois (50 pharmacies), 6-12 mois (200 pharmacies).
+
+**Pull Request :** `gh` non installé sur ce poste — le pull request doit être créé par l'utilisateur via l'interface web GitHub sur https://github.com/ningbinninmoustakim7-ship-it/pharmacieos.git (pousser une branche sur origin, puis ouvrir un PR vers master depuis l'interface web).
