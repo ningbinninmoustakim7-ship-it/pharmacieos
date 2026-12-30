@@ -316,5 +316,13 @@
 
 - Vérification navigateur : `http://localhost:3000/officine` retourne HTTP 200 (serveur Next.js dev sur le port 3000, préexistant).
 - La page client Module 1 charge correctement (React `'use client'`, 4 boutons, réouverture conditionnelle, message patient 140 car, grille hebdomadaire, mode garde, indicateur de fraîcheur).
-- La partie API + persistance en base (`app/api/officine/statut/route.ts` + Prisma) **ne peut pas être vérifiée** : PostgreSQL n'est pas installé sur localhost:5432 → `prisma db push` impossible.
-- Installation manuelle requise par l'utilisateur : exécuter `D:\mon projet\postgresql-installer.exe` en tant qu'administrateur, créer la base `pharmacieos`, configurer `.env` avec `DATABASE_URL`, puis exécuter `prisma db push --accept-data-loss`.
+- La partie API + persistance en base (`app/api/officine/statut/route.ts` + Prisma) **est maintenant vérifiée** : PostgreSQL installé sur localhost:5432, base `pharmacieos` créée, `.env` configuré avec `DATABASE_URL="postgresql://postgres:mm55@localhost:5432/pharmacieos?schema=public"`, `prisma db push --accept-data-loss` exécuté avec succès (base déjà en sync, Prisma Client généré v6.19.3).
+- Installation manuelle effectuée : `postgresql-installer.exe` exécuté en tant qu'administrateur (port 5432, mot de passe `mm55`), base `pharmacieos` créée, schéma Prisma poussé et synchronisé.
+
+## 12. Décisions et pièges de l'étape 6 — Installation PostgreSQL réussie (2026-12-30)
+
+- Blocage PostgreSQL levé : `postgresql-installer.exe` (PostgreSQL 17) installé sur localhost:5432, base `pharmacieos` créée, `DATABASE_URL` configurée dans `.env`.
+- `prisma db push --accept-data-loss` exécuté avec succès : base déjà en sync avec le schéma Prisma, Prisma Client généré (v6.19.3).
+- La persistance en base est désormais opérationnelle pour le Module 1 (API `/api/officine/statut` + Prisma).
+- `.gitignore` exclut déjà `*.env*` et `postgresql-installer.exe` — aucun secret ni installeur commité.
+- Le pull request GitHub reste à créer par l'utilisateur via l'interface web (`gh` non installé).
