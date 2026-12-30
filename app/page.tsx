@@ -1,12 +1,12 @@
 export default function Home() {
   return (
-    <div className="min-h-screen flex flex-col bg-white text-foreground">
+    <div className="min-h-screen flex flex-col bg-background text-foreground">
       <header className="border-b border-border/30 bg-background/80 backdrop-blur sticky top-0 z-40">
         <div className="flex items-center justify-between px-4 py-3 lg:px-8 lg:py-4">
-          <span className="font-bold text-xl tracking-tight">PharmacieOS</span>
+          <span className="font-bold text-xl tracking-tight text-forest-green">PharmacieOS</span>
           <a
             href="/connexion"
-            className="rounded-full border border-foreground px-4 py-1.5 text-sm font-medium transition-colors hover:bg-foreground hover:text-background"
+            className="rounded-full border border-forest-green px-4 py-1.5 text-sm font-medium text-forest-green transition-colors hover:bg-forest-green hover:text-white"
           >
             Se connecter
           </a>
@@ -27,13 +27,13 @@ export default function Home() {
           <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
             <a
               href="/officine"
-              className="w-full sm:w-auto flex items-center justify-center gap-2 bg-foreground text-background rounded-xl px-8 py-4 text-lg font-semibold shadow-lg transition-all hover:scale-105 active:scale-95"
+              className="w-full sm:w-auto flex items-center justify-center gap-2 bg-forest-green text-white rounded-xl px-8 py-4 text-lg font-semibold shadow-lg transition-all hover:bg-forest-green/90 hover:scale-105 active:scale-95"
             >
               Je suis pharmacien ou préparateur
             </a>
             <a
               href="/patient"
-              className="w-full sm:w-auto flex items-center justify-center gap-2 border border-foreground rounded-xl px-8 py-4 text-lg font-semibold transition-all hover:bg-muted active:scale-95"
+              className="w-full sm:w-auto flex items-center justify-center gap-2 border border-electric-violet text-electric-violet rounded-xl px-8 py-4 text-lg font-semibold transition-all hover:bg-electric-violet/10 active:scale-95"
             >
               Je suis patient
             </a>
@@ -44,7 +44,7 @@ export default function Home() {
           {[1, 2, 3].map((i) => (
             <div
               key={i}
-              className="p-6 rounded-xl border border-border/30 bg-muted/50"
+              className="p-6 rounded-xl border border-border/30 bg-sand-beige/40"
             >
               <h3 className="font-semibold mb-2">Module {i}</h3>
               <p className="text-sm text-muted-foreground">

@@ -30,10 +30,10 @@ const STATUT_LABEL: Record<StatutUI, string> = {
 }
 
 const STATUTS: Record<StatutUI, { label: string; color: string; bg: string; border: string }> = {
-  OUVERTE: { label: 'Ouverte', color: 'text-green-700', bg: 'bg-green-50', border: 'border-green-600' },
-  GARDE: { label: 'De garde', color: 'text-amber-700', bg: 'bg-amber-50', border: 'border-amber-600' },
-  FERMEE_TEMPORAIREMENT: { label: 'Fermée temporairement', color: 'text-blue-700', bg: 'bg-blue-50', border: 'border-blue-600' },
-  FERMEE: { label: 'Fermée', color: 'text-red-700', bg: 'bg-red-50', border: 'border-red-600' },
+  OUVERTE: { label: 'Ouverte', color: 'text-forest-green', bg: 'bg-forest-green/20', border: 'border-forest-green' },
+  GARDE: { label: 'De garde', color: 'text-electric-violet', bg: 'bg-electric-violet/20', border: 'border-electric-violet' },
+  FERMEE_TEMPORAIREMENT: { label: 'Fermée temporairement', color: 'text-foreground', bg: 'bg-sand-beige', border: 'border-border' },
+  FERMEE: { label: 'Fermée', color: 'text-foreground', bg: 'bg-foreground/10', border: 'border-foreground' },
 }
 
 type PharmacyHour = {
@@ -184,22 +184,22 @@ export default function OfficinePage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-white text-foreground">
+      <div className="min-h-screen flex items-center justify-center bg-background text-foreground">
         <p className="text-sm text-muted-foreground">Chargement de l'officine…</p>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-white text-foreground">
+    <div className="min-h-screen flex flex-col bg-background text-foreground">
       <header className="border-b border-border/30 bg-background/80 backdrop-blur sticky top-0 z-40">
         <div className="flex items-center justify-between px-4 py-3 lg:px-8 lg:py-4">
-          <Link href="/" className="font-bold text-xl tracking-tight">
+          <Link href="/" className="font-bold text-xl tracking-tight text-forest-green">
             PharmacieOS
           </Link>
           <Link
             href="/connexion"
-            className="rounded-full border border-foreground px-4 py-1.5 text-sm font-medium transition-colors hover:bg-foreground hover:text-background"
+            className="rounded-full border border-forest-green px-4 py-1.5 text-sm font-medium text-forest-green transition-colors hover:bg-forest-green hover:text-white"
           >
             Se connecter
           </Link>
@@ -220,8 +220,8 @@ export default function OfficinePage() {
           </div>
 
           {/* Indicateur de fraîcheur */}
-          <div className="mb-6 rounded-xl border p-4 bg-amber-50/50 text-amber-800 text-sm flex items-center gap-3">
-            <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+          <div className="mb-6 rounded-xl border p-4 bg-forest-green/10 text-forest-green text-sm border-forest-green/30 flex items-center gap-3">
+            <span className="w-2 h-2 rounded-full bg-forest-green animate-pulse"></span>
             <span>
               Mis à jour il y a {minutesDepuisMaj} min
             </span>
@@ -249,11 +249,11 @@ export default function OfficinePage() {
                     className={`flex flex-col items-center justify-center gap-2 p-5 rounded-2xl border-2 ${
                       actif
                         ? `${style.border} ${style.bg} ${style.color} shadow-sm`
-                        : 'border-border/30 bg-muted/50 text-foreground hover:bg-muted transition-colors'
+                        : 'border-border/30 bg-sand-beige/30 text-foreground hover:bg-sand-beige/50 transition-colors'
                     }`}
                   >
                     {estGarde && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-red-100 text-red-700 mb-1">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-electric-violet text-white mb-1">
                         URGENCE
                       </span>
                     )}
@@ -271,7 +271,7 @@ export default function OfficinePage() {
           {montrerReouverture && (
             <section className="mb-8">
               <div className="flex items-center gap-2 mb-3">
-                <span className="text-red-600 font-semibold">Réouverture prévue</span>
+                <span className="text-forest-green font-semibold">Réouverture prévue</span>
                 <span className="text-xs text-muted-foreground">date et heure</span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -322,14 +322,14 @@ export default function OfficinePage() {
           </section>
 
           {/* Mode Garde */}
-          <section className="mb-8 rounded-2xl border border-border p-5 bg-muted/50">
+          <section className="mb-8 rounded-2xl border border-border p-5 bg-sand-beige/30">
             <div className="flex items-center gap-2 mb-4">
               <input
                 id="mode-garde"
                 type="checkbox"
                 checked={gardeActive}
                 onChange={() => setGardeActive(!gardeActive)}
-                className="w-5 h-5 rounded border-input text-primary focus:ring-primary"
+                className="w-5 h-5 rounded border-input text-forest-green focus:ring-forest-green"
               />
               <label htmlFor="mode-garde" className="font-semibold text-foreground cursor-pointer">
                 Mode Garde
@@ -373,7 +373,7 @@ export default function OfficinePage() {
                 Horaires de la semaine
               </h2>
               <button
-                className="text-xs font-medium text-primary hover:underline px-2 py-1"
+                className="text-xs font-medium text-forest-green hover:underline px-2 py-1"
               >
                 Gérer les exceptions
               </button>
@@ -392,7 +392,7 @@ export default function OfficinePage() {
                         {heureAffichee(h)}
                       </span>
                       <button
-                        className="text-xs font-medium text-red-600 hover:text-red-800 underline decoration-red-600/30 hover:decoration-red-600 px-2 py-1 rounded"
+                        className="text-xs font-medium text-forest-green hover:text-forest-green/90 underline decoration-forest-green/30 hover:decoration-forest-green px-2 py-1 rounded"
                         onClick={() => {
                           const prochaine = [...heures]
                           prochaine[i] = {
@@ -410,7 +410,7 @@ export default function OfficinePage() {
               })}
             </div>
             {exceptions.length > 0 && (
-              <div className="mt-4 rounded-xl border border-border/30 bg-muted/50 p-3">
+              <div className="mt-4 rounded-xl border border-border/30 bg-sand-beige/30 p-3">
                 <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
                   Exceptions à venir
                 </h3>
@@ -432,8 +432,8 @@ export default function OfficinePage() {
               disabled={saveStatus === 'saving'}
               className={`inline-block w-full sm:w-auto py-3 px-6 rounded-xl border text-sm font-semibold text-center transition-colors ${
                 saveStatus === 'saving'
-                  ? 'border-foreground/40 bg-muted text-foreground/50 cursor-not-allowed'
-                  : 'border-foreground text-foreground hover:bg-foreground hover:text-background'
+                  ? 'border-forest-green/40 bg-forest-green/20 text-forest-green/50 cursor-not-allowed'
+                  : 'border-forest-green text-forest-green hover:bg-forest-green hover:text-white'
               }`}
             >
               {saveStatus === 'saving'

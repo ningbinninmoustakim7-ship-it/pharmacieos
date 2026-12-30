@@ -356,3 +356,11 @@
 **Délais indicatifs :** 4-8 semaines (10 pharmacies), 3-6 mois (50 pharmacies), 6-12 mois (200 pharmacies).
 
 **Pull Request :** `gh` non installé sur ce poste — le pull request doit être créé par l'utilisateur via l'interface web GitHub sur https://github.com/ningbinninmoustakim7-ship-it/pharmacieos.git (pousser une branche sur origin, puis ouvrir un PR vers master depuis l'interface web).
+
+## 15. Décisions et pièges de la session de continuation (2026-12-30)
+
+- Reprise de la branche `pr/phase0-audit-claude-md` après compactage de contexte ; examen des 4 fichiers modifiés non commités (`app/globals.css`, `app/officine/page.tsx`, `app/page.tsx`, `prisma/schema.prisma`) — changements d'application du thème PharmacieOS et normalisation du schéma Prisma (437 insertions, 488 suppressions).
+- Flux `handleSave` (`app/officine/page.tsx:138`) revu : construit le payload `PATCH /api/officine/statut` avec `status`, `statusMessage`, `reopeningAt`, `gardeStartAt/EndAt` et `pharmacyHours` ; gère le 401 (redirection `/connexion`), le succès (état "Enregistré ✓") et l'erreur.
+- Vérification navigateur déjà validée précédemment (étape 5) : `http://localhost:3000/officine` retourne HTTP 200, persistance PostgreSQL opérationnelle (base `pharmacieos` sur PostgreSQL 17, `prisma db push` réussi, Prisma Client v6.19.3).
+- Serveur Next.js dev préexistant sur le port 3000 (PID 12996) ; pas de nouveau lancement nécessaire.
+- Règles de travail appliquées : réponse en français, plan proposé avant changement, vérification visible dans le navigateur, mise à jour du CLAUDE.md après validation.
