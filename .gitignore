@@ -28,6 +28,9 @@
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+
+# PostgreSQL installer (temporaire, installation manuelle requise)
+/postgresql-installer.exe
 .pnpm-debug.log*
 
 # env files (can opt-in for committing if needed)
